@@ -26,6 +26,7 @@
       })
 
       nil
+      nixfmt # nix-ide's default formatter (nix.formatterPath)
       nix-index
       nix-output-monitor
       nixpkgs-review
