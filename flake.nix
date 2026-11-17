@@ -157,13 +157,13 @@
           ++ lib.optional wsl inputs.nixos-wsl.nixosModules.default;
       };
   in {
-    formatter = eachSystem (pkgs: pkgs.alejandra);
+    formatter = eachSystem (pkgs: pkgs.nixfmt);
 
     # `nix flake check` runs it; `nix develop` installs it as the git pre-commit hook.
     checks = genSystems (system: {
       pre-commit = git-hooks.lib.${system}.run {
         src = ./.;
-        hooks.alejandra = {
+        hooks.nixfmt = {
           enable = true;
           excludes = ["hardware-configuration\\.nix$"]; # generated, kept as-is
         };
@@ -175,7 +175,7 @@
         inherit (self.checks.${pkgs.stdenv.hostPlatform.system}.pre-commit) shellHook;
         packages = with pkgs; [
           # Nix
-          alejandra
+          nixfmt
 
           # Other
           cowsay

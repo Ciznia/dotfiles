@@ -20,7 +20,7 @@ run `git lfs install --local && git lfs pull` inside the dev shell.
 
 ```bash
 nix develop                                     # dev shell (gpg, sops, rbw, formatter, …)
-nix fmt                                         # format the tree with alejandra
+nix fmt                                         # format the tree with nixfmt
 
 scripts/machine-keys.sh                         # this machine's ssh key + gpg subkey (once)
 

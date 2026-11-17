@@ -1,4 +1,4 @@
-# Evaluates every host and runs the formatter check (alejandra) on each push.
+# Evaluates every host and runs the formatter check (nixfmt) on each push.
 name: check
 
 on:
