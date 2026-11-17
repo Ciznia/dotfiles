@@ -3,7 +3,8 @@
   lib,
   pkgs,
   ...
-}: let
+}:
+let
   cfg = config.ciznia.desktop;
 
   lfsAsset = import ../../lib/lfs-asset.nix pkgs;
@@ -28,24 +29,32 @@
   displayProfile = pkgs.writeShellApplication {
     name = "display-profile";
     # arandr from stable: it fails to build on the pinned unstable (setuptools).
-    runtimeInputs = with pkgs; [autorandr stable.arandr libnotify];
+    runtimeInputs = with pkgs; [
+      autorandr
+      stable.arandr
+      libnotify
+    ];
     text = ''
       PROFILES=(${lib.escapeShellArgs cfg.displayProfiles})
       ${builtins.readFile ./scripts/display-profile.sh}
     '';
   };
-in {
+in
+{
   # User half of the graphical stack (qtile session config, wallpaper, screen
   # lock, notifications). The greeter half is modules/nixos/desktop.nix.
-  imports = [./notifications.nix];
+  imports = [ ./notifications.nix ];
 
   options.ciznia.desktop = {
     enable = lib.mkEnableOption "qtile desktop (session config, wallpaper, screen lock)";
 
     displayProfiles = lib.mkOption {
       type = lib.types.listOf lib.types.str;
-      default = [];
-      example = ["docked" "mobile"];
+      default = [ ];
+      example = [
+        "docked"
+        "mobile"
+      ];
       description = ''
         autorandr profiles behind the digits of Super+P (load) and
         Super+Shift+P (save): the first is 1, and so on. Digits past the list

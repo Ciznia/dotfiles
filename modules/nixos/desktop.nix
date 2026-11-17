@@ -3,11 +3,12 @@
   lib,
   pkgs,
   ...
-}: let
+}:
+let
   lfsAsset = import ../lib/lfs-asset.nix pkgs;
   greeterVideo = lfsAsset ../../assets/lockscreen.mp4;
   # Shown until the video starts playing (and if it never does).
-  greeterPlaceholder = pkgs.runCommandLocal "greeter-placeholder.png" {} ''
+  greeterPlaceholder = pkgs.runCommandLocal "greeter-placeholder.png" { } ''
     ${pkgs.ffmpeg-headless}/bin/ffmpeg -loglevel error -i ${greeterVideo} -frames:v 1 $out
   '';
 
@@ -39,16 +40,16 @@
         FontSize = "10"; # smaller form (the patched clock scales up to match)
         HideLoginButton = "true"; # Enter logs in
       };
-    }).overrideAttrs (old: {
-      postInstall =
-        (old.postInstall or "")
-        + ''
+    }).overrideAttrs
+      (old: {
+        postInstall = (old.postInstall or "") + ''
           theme=$out/share/sddm/themes/sddm-astronaut-theme
           chmod -R u+w $theme
           patch -d $theme -p1 < ${./sddm-astronaut-layout.patch}
         '';
-    });
-in {
+      });
+in
+{
   # System half of the graphical stack: X11 + SDDM greeter + qtile + audio +
   # the PAM service the screen locker authenticates against. The user half
   # (qtile config, wallpaper, video lock, notifications) is modules/home/desktop/,
@@ -62,7 +63,14 @@ in {
       enable = true;
       theme = "sddm-astronaut-theme";
       # The greeter loads the theme's QML imports from these.
-      extraPackages = [greeterTheme] ++ (with pkgs.kdePackages; [qtmultimedia qtsvg qtvirtualkeyboard]);
+      extraPackages = [
+        greeterTheme
+      ]
+      ++ (with pkgs.kdePackages; [
+        qtmultimedia
+        qtsvg
+        qtvirtualkeyboard
+      ]);
     };
 
     services.xserver.windowManager.qtile = {
@@ -72,11 +80,9 @@ in {
       # xss-lock/xsecurelock, systray all need X11, and wlroots also fails under
       # software rendering). Drop the Wayland session so only X11 is offered.
       package = pkgs.python3Packages.qtile.overrideAttrs (old: {
-        postInstall =
-          (old.postInstall or "")
-          + ''
-            rm -f "$out/share/wayland-sessions/qtile.desktop"
-          '';
+        postInstall = (old.postInstall or "") + ''
+          rm -f "$out/share/wayland-sessions/qtile.desktop"
+        '';
       });
     };
 
@@ -93,9 +99,9 @@ in {
     };
 
     # xsecurelock authenticates the unlock via this PAM service.
-    security.pam.services.xsecurelock = {};
+    security.pam.services.xsecurelock = { };
 
-    fonts.packages = [pkgs.nerd-fonts.jetbrains-mono];
+    fonts.packages = [ pkgs.nerd-fonts.jetbrains-mono ];
 
     # home-manager's dconf settings (dark GTK preference) need the service.
     programs.dconf.enable = true;

@@ -3,7 +3,8 @@
   lib,
   pkgs,
   ...
-}: {
+}:
+{
   options.ciznia.fonts.enable = lib.mkEnableOption "font set (nerd fonts, noto, CJK, emoji)";
 
   config = lib.mkIf config.ciznia.fonts.enable {

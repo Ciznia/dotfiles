@@ -3,7 +3,8 @@
   lib,
   pkgs,
   ...
-}: let
+}:
+let
   cfg = config.ciznia.machineKeys;
   sshKey = "${config.home.homeDirectory}/.ssh/id_ed25519";
   gpg = "${config.programs.gpg.package}/bin/gpg";
@@ -35,7 +36,8 @@
       [yY]*) "$script" ;;
     esac
   '';
-in {
+in
+{
   # Each machine's own identity (docs/NIX.md, Machine keys).
   options.ciznia.machineKeys = {
     enable = lib.mkEnableOption "the login prompt to make this machine's ssh key and gpg subkey";
@@ -48,7 +50,7 @@ in {
   };
 
   config = lib.mkIf cfg.enable {
-    home.activation.machineKeysReminder = lib.hm.dag.entryAfter ["writeBoundary"] ''
+    home.activation.machineKeysReminder = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       ${has-keys} || echo "machine-keys: this machine has no ssh key and gpg subkey of its own yet; a new shell offers to make them."
     '';
 

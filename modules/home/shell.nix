@@ -4,7 +4,8 @@
   pkgs,
   inputs,
   ...
-}: let
+}:
+let
   cfg = config.ciznia.shell;
 
   bash-wakatime = pkgs.fetchFromGitHub {
@@ -13,14 +14,18 @@
     rev = "c97292398936393c3f985f4924a3c234793ca3b8";
     hash = "sha256-Heq/VxfCqFhnYxAm2ejymANdPmZ5uNixuZiuC/53VQE=";
   };
-in {
-  imports = [inputs.jj-ci.homeModules.default];
+in
+{
+  imports = [ inputs.jj-ci.homeModules.default ];
 
   options.ciznia.shell = {
     enable = lib.mkEnableOption "zsh + bash setup (prompt, plugins, aliases, direnv, zoxide)";
 
     prompt = lib.mkOption {
-      type = lib.types.enum ["atomic" "sigma"];
+      type = lib.types.enum [
+        "atomic"
+        "sigma"
+      ];
       default = "atomic";
       description = "atomic = oh-my-posh theme (zsh + bash), sigma = oh-my-zsh theme (zsh only).";
     };
@@ -30,7 +35,7 @@ in {
     home.sessionVariables.EDITOR = "nvim";
 
     # `use flake` into .envrc + `direnv allow`, as a command in every shell.
-    home.packages = [inputs.ufda.packages.${pkgs.stdenv.hostPlatform.system}.default];
+    home.packages = [ inputs.ufda.packages.${pkgs.stdenv.hostPlatform.system}.default ];
 
     # Pre-push/commit-msg checks from a repo's .jj-ci.toml (`jj-ci install`).
     # programs.jujutsu stays off, so it adds no `jj ci`/`jj push` aliases.
@@ -90,7 +95,10 @@ in {
         custom = "${./shell/omz}";
         theme = lib.mkIf (cfg.prompt == "sigma") "sigma";
         # No ssh-agent plugin: the ssh key has no passphrase, ssh reads it directly.
-        plugins = ["git" "command-not-found"];
+        plugins = [
+          "git"
+          "command-not-found"
+        ];
       };
     };
 

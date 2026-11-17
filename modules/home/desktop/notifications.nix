@@ -3,25 +3,40 @@
   lib,
   pkgs,
   ...
-}: let
+}:
+let
   # Appends every notification to ~/.local/state/notifications/unread.jsonl.
   notifLog = pkgs.writeShellApplication {
     name = "notif-log";
-    runtimeInputs = with pkgs; [coreutils jq util-linux];
+    runtimeInputs = with pkgs; [
+      coreutils
+      jq
+      util-linux
+    ];
     text = builtins.readFile ./scripts/notif-log.sh;
   };
 
   # Super+N / the bar counter: open or mark read what notif-log kept.
   notifMenu = pkgs.writeShellApplication {
     name = "notif-menu";
-    runtimeInputs = with pkgs; [coreutils jq util-linux rofi dunst libnotify xdg-utils gtk3];
+    runtimeInputs = with pkgs; [
+      coreutils
+      jq
+      util-linux
+      rofi
+      dunst
+      libnotify
+      xdg-utils
+      gtk3
+    ];
     text = builtins.readFile ./scripts/notif-menu.sh;
   };
-in {
+in
+{
   # Popups still time out, but every notification also lands in an unread list
   # that survives logout and reboot until it is marked read (see the scripts).
   config = lib.mkIf config.ciznia.desktop.enable {
-    home.packages = [notifMenu];
+    home.packages = [ notifMenu ];
 
     # catppuccin's dunst drop-in would override the colors below.
     catppuccin.dunst.enable = false;
@@ -34,9 +49,10 @@ in {
           always_run_script = true;
           # The default browser: Zen while trying it (modules/home/zen), else Firefox.
           browser =
-            if config.ciznia.zen.enable
-            then lib.getExe config.programs.zen-browser.finalPackage
-            else "${pkgs.firefox}/bin/firefox";
+            if config.ciznia.zen.enable then
+              lib.getExe config.programs.zen-browser.finalPackage
+            else
+              "${pkgs.firefox}/bin/firefox";
 
           font = "JetBrainsMono Nerd Font Mono 10";
           frame_color = "#8AADF4";

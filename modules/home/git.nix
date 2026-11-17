@@ -3,9 +3,11 @@
   lib,
   pkgs,
   ...
-}: let
+}:
+let
   inherit (config.ciznia.git) signingKey;
-in {
+in
+{
   # git + gpg live behind one flag: signed commits need the key, the agent, and
   # a pinentry, so enabling git pulls all of it in.
   options.ciznia.git = {
@@ -48,17 +50,19 @@ in {
       # author email is one verified on the account there: the TH Köln address,
       # which is also a uid of the signing key.
       includes =
-        map (url: {
-          condition = "hasconfig:remote.*.url:${url}";
-          contents.user = {
-            name = "Gabriel Jean-Louis Hosquet";
-            email = "gabriel_jean-louis.hosquet@smail.th-koeln.de";
-          };
-        }) [
-          "git@git.archi-lab.io:*/**"
-          "ssh://git@git.archi-lab.io/**"
-          "https://git.archi-lab.io/**"
-        ];
+        map
+          (url: {
+            condition = "hasconfig:remote.*.url:${url}";
+            contents.user = {
+              name = "Gabriel Jean-Louis Hosquet";
+              email = "gabriel_jean-louis.hosquet@smail.th-koeln.de";
+            };
+          })
+          [
+            "git@git.archi-lab.io:*/**"
+            "ssh://git@git.archi-lab.io/**"
+            "https://git.archi-lab.io/**"
+          ];
 
       # Global ignores (~/.config/git/ignore), from the old config.
       ignores = [
@@ -112,7 +116,7 @@ in {
       ];
 
       # Global attributes (~/.config/git/attributes): LF in the repo.
-      attributes = ["* text=auto eol=lf"];
+      attributes = [ "* text=auto eol=lf" ];
 
       # Installs git-lfs and its global filter, so clones and pulls check out the
       # real LFS files (assets/) instead of ~130-byte pointer files. A clone made
@@ -132,7 +136,7 @@ in {
       # GitHub remotes go over ssh (insteadOf above), so git never needs gh's
       # https token.
       gitCredentialHelper.enable = false;
-      extensions = [pkgs.gh-stack];
+      extensions = [ pkgs.gh-stack ];
       settings = {
         git_protocol = "ssh";
         aliases.co = "pr checkout";

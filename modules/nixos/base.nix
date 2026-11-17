@@ -4,15 +4,22 @@
   pkgs,
   username,
   ...
-}: {
+}:
+{
   # What every NixOS host shares: nix settings, the login shell, man pages.
   options.ciznia.base.enable = lib.mkEnableOption "shared NixOS baseline (nix settings, zsh, man pages)";
 
   config = lib.mkIf config.ciznia.base.enable {
     nix = {
       settings = {
-        experimental-features = ["nix-command" "flakes"];
-        trusted-users = ["root" "@wheel"];
+        experimental-features = [
+          "nix-command"
+          "flakes"
+        ];
+        trusted-users = [
+          "root"
+          "@wheel"
+        ];
         # Keep build inputs of live outputs, so devshells survive a gc.
         keep-outputs = true;
         keep-derivations = true;
@@ -32,13 +39,16 @@
     };
 
     programs.zsh.enable = true;
-    environment.shells = [pkgs.zsh];
+    environment.shells = [ pkgs.zsh ];
     users.users.${username}.shell = pkgs.zsh;
 
     # Run unpatched binaries (VS Code server, downloaded tools).
     programs.nix-ld = {
       enable = true;
-      libraries = [pkgs.glibc pkgs.zlib];
+      libraries = [
+        pkgs.glibc
+        pkgs.zlib
+      ];
     };
 
     programs.command-not-found.enable = false;

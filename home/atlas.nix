@@ -2,8 +2,9 @@
   lib,
   pkgs,
   ...
-}: {
-  imports = [./base.nix];
+}:
+{
+  imports = [ ./base.nix ];
 
   # atlas is a recipient in .sops.yaml.
   ciznia.secrets = {
@@ -48,7 +49,7 @@
   # VS Code's remote server sources this file: it needs wget on PATH, and
   # `code --wait` as the editor in its terminals.
   home.file.".vscode-server/server-env-setup".text = ''
-    export PATH=$PATH:${lib.makeBinPath [pkgs.wget]}
+    export PATH=$PATH:${lib.makeBinPath [ pkgs.wget ]}
     export EDITOR="code --wait"
   '';
 

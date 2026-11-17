@@ -4,7 +4,8 @@
   pkgs,
   inputs,
   ...
-}: {
+}:
+{
   # A second interactive shell next to zsh, which stays the login shell. zoxide,
   # direnv, carapace and the oh-my-posh prompt (shell.nix) hook into it through
   # their own Nushell integrations, on by default.
@@ -29,8 +30,13 @@
       # Home Manager copies home.shellAliases here too; these two use bash
       # syntax (&&, |&), so Nushell gets them as commands below instead.
       shellAliases = lib.mkForce (
-        removeAttrs config.home.shellAliases ["rebuild" "update"]
-        // {cd = "z";}
+        removeAttrs config.home.shellAliases [
+          "rebuild"
+          "update"
+        ]
+        // {
+          cd = "z";
+        }
       );
 
       # ufda's own module (its completions) instead of the package's script.

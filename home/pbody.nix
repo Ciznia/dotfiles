@@ -1,5 +1,5 @@
-{...}: {
-  imports = [./base.nix];
+{ ... }: {
+  imports = [ ./base.nix ];
 
   # pbody: Ubuntu on WSL, standalone home-manager. No qtile desktop here.
   ciznia.gaming.enable = true;

@@ -3,7 +3,8 @@
   lib,
   pkgs,
   ...
-}: {
+}:
+{
   options.ciznia.console.enable = lib.mkEnableOption "TTY look (terminus font, palette, /etc/issue)";
 
   config = lib.mkIf config.ciznia.console.enable {
@@ -11,7 +12,7 @@
     console = {
       earlySetup = true;
       font = "${pkgs.terminus_font}/share/consolefonts/ter-116n.psf.gz";
-      packages = [pkgs.terminus_font];
+      packages = [ pkgs.terminus_font ];
       colors = [
         "11111E" # black
         "E12541" # red

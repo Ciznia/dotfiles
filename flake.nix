@@ -71,75 +71,83 @@
     };
   };
 
-  outputs = {
-    self,
-    nixpkgs,
-    nixpkgs-stable,
-    home-manager,
-    nixos-wsl,
-    lanzaboote,
-    catppuccin,
-    sops-nix,
-    git-hooks,
-    ...
-  } @ inputs: let
-    inherit (nixpkgs) lib;
+  outputs =
+    {
+      self,
+      nixpkgs,
+      nixpkgs-stable,
+      home-manager,
+      nixos-wsl,
+      lanzaboote,
+      catppuccin,
+      sops-nix,
+      git-hooks,
+      ...
+    }@inputs:
+    let
+      inherit (nixpkgs) lib;
 
-    username = "ciznia";
+      username = "ciznia";
 
-    genSystems = lib.genAttrs ["x86_64-linux" "aarch64-linux" "aarch64-darwin"];
-    eachSystem = f: genSystems (system: f (import nixpkgs {inherit system;}));
+      genSystems = lib.genAttrs [
+        "x86_64-linux"
+        "aarch64-linux"
+        "aarch64-darwin"
+      ];
+      eachSystem = f: genSystems (system: f (import nixpkgs { inherit system; }));
 
-    # Expose the pinned stable channel as pkgs.stable.* — an escape hatch for
-    # when an unstable package is broken.
-    stableOverlay = final: prev: {
-      stable = import nixpkgs-stable {
-        inherit (prev.stdenv.hostPlatform) system;
-        config.allowUnfree = true;
-      };
-    };
-
-    overlays = [
-      stableOverlay
-      inputs.nix-vscode-extensions.overlays.default
-      inputs.rust-overlay.overlays.default
-    ];
-
-    mkPkgs = system:
-      import nixpkgs {
-        inherit system overlays;
-        config.allowUnfree = true;
+      # Expose the pinned stable channel as pkgs.stable.* — an escape hatch for
+      # when an unstable package is broken.
+      stableOverlay = final: prev: {
+        stable = import nixpkgs-stable {
+          inherit (prev.stdenv.hostPlatform) system;
+          config.allowUnfree = true;
+        };
       };
 
-    homeSharedModules = [
-      catppuccin.homeModules.catppuccin
-      sops-nix.homeModules.sops
-      inputs.zen-browser.homeModules.beta
-    ];
+      overlays = [
+        stableOverlay
+        inputs.nix-vscode-extensions.overlays.default
+        inputs.rust-overlay.overlays.default
+      ];
 
-    # Standalone home-manager (non-NixOS hosts).
-    mkHome = {
-      system ? "x86_64-linux",
-      modules,
-    }:
-      home-manager.lib.homeManagerConfiguration {
-        pkgs = mkPkgs system;
-        extraSpecialArgs = {inherit inputs username;};
-        modules = homeSharedModules ++ modules;
-      };
+      mkPkgs =
+        system:
+        import nixpkgs {
+          inherit system overlays;
+          config.allowUnfree = true;
+        };
 
-    # Integrated NixOS host (native or WSL). Embeds the same home/<name>.nix via
-    # home-manager, and pulls in the nixos-wsl module for WSL hosts.
-    mkHost = {
-      name,
-      system ? "x86_64-linux",
-      wsl ? false,
-    }:
-      lib.nixosSystem {
-        inherit system;
-        specialArgs = {inherit inputs username;};
-        modules =
-          [
+      homeSharedModules = [
+        catppuccin.homeModules.catppuccin
+        sops-nix.homeModules.sops
+        inputs.zen-browser.homeModules.beta
+      ];
+
+      # Standalone home-manager (non-NixOS hosts).
+      mkHome =
+        {
+          system ? "x86_64-linux",
+          modules,
+        }:
+        home-manager.lib.homeManagerConfiguration {
+          pkgs = mkPkgs system;
+          extraSpecialArgs = { inherit inputs username; };
+          modules = homeSharedModules ++ modules;
+        };
+
+      # Integrated NixOS host (native or WSL). Embeds the same home/<name>.nix via
+      # home-manager, and pulls in the nixos-wsl module for WSL hosts.
+      mkHost =
+        {
+          name,
+          system ? "x86_64-linux",
+          wsl ? false,
+        }:
+        lib.nixosSystem {
+          inherit system;
+          specialArgs = { inherit inputs username; };
+          modules = [
             ./hosts/${name}
             ./modules/nixos
             catppuccin.nixosModules.catppuccin
@@ -149,72 +157,73 @@
               nixpkgs.overlays = overlays;
               home-manager.useGlobalPkgs = true;
               home-manager.useUserPackages = true;
-              home-manager.extraSpecialArgs = {inherit inputs username;};
+              home-manager.extraSpecialArgs = { inherit inputs username; };
               home-manager.sharedModules = homeSharedModules;
               home-manager.users.${username} = import ./home/${name}.nix;
             }
           ]
           ++ lib.optional wsl inputs.nixos-wsl.nixosModules.default;
-      };
-  in {
-    formatter = eachSystem (pkgs: pkgs.nixfmt);
-
-    # `nix flake check` runs it; `nix develop` installs it as the git pre-commit hook.
-    checks = genSystems (system: {
-      pre-commit = git-hooks.lib.${system}.run {
-        src = ./.;
-        hooks.nixfmt = {
-          enable = true;
-          excludes = ["hardware-configuration\\.nix$"]; # generated, kept as-is
         };
+    in
+    {
+      formatter = eachSystem (pkgs: pkgs.nixfmt);
+
+      # `nix flake check` runs it; `nix develop` installs it as the git pre-commit hook.
+      checks = genSystems (system: {
+        pre-commit = git-hooks.lib.${system}.run {
+          src = ./.;
+          hooks.nixfmt = {
+            enable = true;
+            excludes = [ "hardware-configuration\\.nix$" ]; # generated, kept as-is
+          };
+        };
+      });
+
+      devShells = eachSystem (pkgs: {
+        default = pkgs.mkShell {
+          inherit (self.checks.${pkgs.stdenv.hostPlatform.system}.pre-commit) shellHook;
+          packages = with pkgs; [
+            # Nix
+            nixfmt
+
+            # Other
+            cowsay
+            git
+            git-lfs # LFS-backed assets (images/video/pdf)
+            openssl # To generate passwords
+
+            # Keys
+            gnupg
+            openssh # ssh-keygen
+            gopass # password store
+            rbw # Vaultwarden CLI: the gpg master key (scripts/machine-keys.sh)
+            sops # edit secrets/secrets.yaml
+            age # age-keygen: one key per machine (sops recipients)
+          ];
+        };
+      });
+
+      # Standalone home-manager targets (non-NixOS hosts):
+      #   home-manager switch --flake .#ciznia@pbody
+      homeConfigurations = {
+        "${username}@pbody" = mkHome { modules = [ ./home/pbody.nix ]; };
       };
-    });
 
-    devShells = eachSystem (pkgs: {
-      default = pkgs.mkShell {
-        inherit (self.checks.${pkgs.stdenv.hostPlatform.system}.pre-commit) shellHook;
-        packages = with pkgs; [
-          # Nix
-          nixfmt
-
-          # Other
-          cowsay
-          git
-          git-lfs # LFS-backed assets (images/video/pdf)
-          openssl # To generate passwords
-
-          # Keys
-          gnupg
-          openssh # ssh-keygen
-          gopass # password store
-          rbw # Vaultwarden CLI: the gpg master key (scripts/machine-keys.sh)
-          sops # edit secrets/secrets.yaml
-          age # age-keygen: one key per machine (sops recipients)
-        ];
+      # Integrated NixOS hosts:
+      #   sudo nixos-rebuild switch --flake .#atlas
+      nixosConfigurations = {
+        atlas = mkHost {
+          name = "atlas";
+          wsl = true;
+        };
+        glados = mkHost { name = "glados"; };
       };
-    });
 
-    # Standalone home-manager targets (non-NixOS hosts):
-    #   home-manager switch --flake .#ciznia@pbody
-    homeConfigurations = {
-      "${username}@pbody" = mkHome {modules = [./home/pbody.nix];};
-    };
-
-    # Integrated NixOS hosts:
-    #   sudo nixos-rebuild switch --flake .#atlas
-    nixosConfigurations = {
-      atlas = mkHost {
-        name = "atlas";
-        wsl = true;
+      # Boot a host in QEMU to smoke-test before touching hardware:
+      #   nix run .#glados-vm     (login: ciznia / test)
+      apps.x86_64-linux.glados-vm = {
+        type = "app";
+        program = "${self.nixosConfigurations.glados.config.system.build.vm}/bin/run-glados-vm";
       };
-      glados = mkHost {name = "glados";};
     };
-
-    # Boot a host in QEMU to smoke-test before touching hardware:
-    #   nix run .#glados-vm     (login: ciznia / test)
-    apps.x86_64-linux.glados-vm = {
-      type = "app";
-      program = "${self.nixosConfigurations.glados.config.system.build.vm}/bin/run-glados-vm";
-    };
-  };
 }

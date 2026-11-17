@@ -3,7 +3,8 @@
   lib,
   pkgs,
   ...
-}: {
+}:
+{
   # Steam is system-level (modules/nixos/gaming.nix).
   options.ciznia.gaming.enable = lib.mkEnableOption "games (Prism Launcher, GNOME games, xclicker)";
 

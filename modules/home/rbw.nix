@@ -3,7 +3,8 @@
   lib,
   pkgs,
   ...
-}: {
+}:
+{
   # Vaultwarden client. Holds the offline gpg master key that
   # scripts/machine-keys.sh pulls to certify a machine's subkey.
   options.ciznia.rbw.enable = lib.mkEnableOption "rbw, the Vaultwarden CLI";

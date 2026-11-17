@@ -3,14 +3,18 @@
   lib,
   pkgs,
   ...
-}: let
+}:
+let
   cfg = config.ciznia.claude;
   win = cfg.windows;
   winContext = pkgs.writeText "claude-windows-CLAUDE.md" (
     builtins.readFile ./CLAUDE.md + lib.optionalString (win.context != "") "\n${win.context}"
   );
-  settingsFile = (pkgs.formats.json {}).generate "claude-settings.json" config.programs.claude-code.settings;
-in {
+  settingsFile =
+    (pkgs.formats.json { }).generate "claude-settings.json"
+      config.programs.claude-code.settings;
+in
+{
   options.ciznia.claude = {
     enable = lib.mkEnableOption "Claude Code cli and its global config";
 
@@ -55,18 +59,18 @@ in {
 
     # Copies, not links: Windows can't follow a link into the WSL Nix store.
     home.activation.claudeWindows = lib.mkIf win.enable (
-      lib.hm.dag.entryAfter ["linkGeneration"] ''
+      lib.hm.dag.entryAfter [ "linkGeneration" ] ''
         if [[ -d ${lib.escapeShellArg (dirOf win.configDir)} ]]; then
           run mkdir -p ${lib.escapeShellArg win.configDir}
           run cp --no-preserve=mode ${winContext} ${lib.escapeShellArg "${win.configDir}/CLAUDE.md"}
           ${lib.hm.generators.mkImpureConfigMerger {
-          inherit pkgs;
-          path = "${win.configDir}/settings.json";
-          staticSettings = settingsFile;
-          format = "json";
-          empty = "{}";
-          jqOperation = "$dynamic * $static";
-        }}
+            inherit pkgs;
+            path = "${win.configDir}/settings.json";
+            staticSettings = settingsFile;
+            format = "json";
+            empty = "{}";
+            jqOperation = "$dynamic * $static";
+          }}
         else
           warnEcho ${lib.escapeShellArg "${dirOf win.configDir} is missing (Windows drive not mounted?); skipping the Windows-side Claude config."}
         fi

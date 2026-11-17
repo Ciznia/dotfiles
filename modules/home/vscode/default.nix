@@ -3,7 +3,8 @@
   lib,
   pkgs,
   ...
-}: let
+}:
+let
   cfg = config.ciznia.vscode;
   # Marketplace builds matched to the VS Code version, for what nixpkgs lacks.
   marketplace = (pkgs.forVSCodeVersion pkgs.vscode.version).vscode-marketplace;
@@ -108,7 +109,8 @@
     ]);
 
   # Settings that only the app's window reads; the server ignores them.
-  uiOnly = name:
+  uiOnly =
+    name:
     lib.any (prefix: lib.hasPrefix prefix name) [
       "workbench."
       "window."
@@ -117,7 +119,8 @@
       "chat."
     ];
   # Except the Linux terminal profiles: the server is the machine that spawns them.
-  forServer = name:
+  forServer =
+    name:
     !uiOnly name
     || lib.elem name [
       "terminal.integrated.profiles.linux"
@@ -138,7 +141,8 @@
 
   serverDir = ".vscode-server";
   extensionDir = "${serverDir}/extensions";
-in {
+in
+{
   # VS Code with its settings and extensions owned by Nix, so changes go through
   # this file, not the UI.
   options.ciznia.vscode = {
@@ -149,7 +153,10 @@ in {
     # Both themes and both icon sets stay installed: changing this and
     # switching is all it takes to flip between them.
     theme = lib.mkOption {
-      type = lib.types.enum ["catppuccin" "github"];
+      type = lib.types.enum [
+        "catppuccin"
+        "github"
+      ];
       default = "catppuccin";
       description = "catppuccin = Macchiato, blue accent, catppuccin icons; github = GitHub Dark Colorblind, vscode-icons.";
     };
@@ -253,13 +260,15 @@ in {
             # switch again if it should become the link.
             "${serverDir}/data/Machine/settings.json" = {
               force = true;
-              source = (pkgs.formats.json {}).generate "settings.json" (serverSettings
+              source = (pkgs.formats.json { }).generate "settings.json" (
+                serverSettings
                 // {
                   # The linked extensions are read-only store paths. "off", not
                   # false: VS Code migrates false to "off" and writes the file,
                   # which fails on this read-only link.
                   "extensions.autoUpdate" = "off";
-                });
+                }
+              );
             };
 
             # The server tracks installed extensions in extensions.json. Linked
@@ -275,9 +284,9 @@ in {
           }
         ]
         ++ map (ext: {
-          "${extensionDir}/${ext.vscodeExtUniqueId}".source = "${ext}/share/vscode/extensions/${ext.vscodeExtUniqueId}";
-        })
-        extensions
+          "${extensionDir}/${ext.vscodeExtUniqueId}".source =
+            "${ext}/share/vscode/extensions/${ext.vscodeExtUniqueId}";
+        }) extensions
       );
     })
 
@@ -288,7 +297,7 @@ in {
       # read-only mode. A writable copy, replaced whenever the pin changes, keeps
       # the pinned build without that. The marker records which store path the
       # copy came from.
-      home.activation.vscodeServerPin = lib.hm.dag.entryAfter ["linkGeneration"] ''
+      home.activation.vscodeServerPin = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
         dir=${config.home.homeDirectory}/${serverDir}/bin/${pin.commit}
         marker=${config.home.homeDirectory}/${serverDir}/bin/.${pin.commit}.nix
         if [ -L "$dir" ] || [ ! -d "$dir" ] || [ "$(cat "$marker" 2>/dev/null)" != ${pinnedServer} ]; then

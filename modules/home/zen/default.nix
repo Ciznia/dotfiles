@@ -4,7 +4,8 @@
   pkgs,
   inputs,
   ...
-}: let
+}:
+let
   cfg = config.ciznia.zen;
   inherit (pkgs.stdenv.hostPlatform) system;
   addons = inputs.firefox-addons.packages.${system};
@@ -13,7 +14,8 @@
   mal-sync = pkgs.callPackage ./mal-sync {
     inherit (inputs.firefox-addons.lib.${system}) buildFirefoxXpiAddon;
   };
-in {
+in
+{
   # Zen (zen-browser-flake), the default browser while trying it out; Firefox
   # stays installed. Extensions are pinned packages and settings live here, so
   # both come from Nix like VS Code's. On WSL it opens through WSLg.
@@ -25,7 +27,7 @@ in {
       setAsDefaultBrowser = true;
 
       # gopass-bridge talks to gopass through this native messaging host.
-      nativeMessagingHosts = [pkgs.gopass-jsonapi];
+      nativeMessagingHosts = [ pkgs.gopass-jsonapi ];
 
       policies = {
         DisableTelemetry = true;

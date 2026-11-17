@@ -23,18 +23,17 @@ stdenv.mkDerivation (finalAttrs: {
     hash = "sha256-cMpStz7nlvXEO0JZ9/ztwqDWDYWmqe1AqC6oVT/KNKA=";
   };
 
-  nativeBuildInputs = [makeWrapper];
+  nativeBuildInputs = [ makeWrapper ];
 
-  buildInputs =
-    [
-      curl
-      gmp
-      libffi
-      ncurses
-      zlib
-      openssl
-    ]
-    ++ lib.optional stdenv.isDarwin libiconv;
+  buildInputs = [
+    curl
+    gmp
+    libffi
+    ncurses
+    zlib
+    openssl
+  ]
+  ++ lib.optional stdenv.isDarwin libiconv;
 
   dontUnpack = true;
 
@@ -50,13 +49,13 @@ stdenv.mkDerivation (finalAttrs: {
     runHook preFixup
     wrapProgram $out/bin/ghcup \
       --prefix PATH : ${
-      lib.makeBinPath [
-        curl
-        gnupg
-        bash
-        coreutils
-      ]
-    }
+        lib.makeBinPath [
+          curl
+          gnupg
+          bash
+          coreutils
+        ]
+      }
     runHook postFixup
   '';
 
@@ -71,7 +70,7 @@ stdenv.mkDerivation (finalAttrs: {
     homepage = "https://www.haskell.org/ghcup/";
     changelog = "https://github.com/haskell/ghcup-hs/releases/tag/v${finalAttrs.version}";
     license = lib.licenses.lgpl3Only;
-    maintainers = [lib.maintainers.qxrein];
+    maintainers = [ lib.maintainers.qxrein ];
     platforms = lib.platforms.unix;
     mainProgram = "ghcup";
   };

@@ -3,7 +3,8 @@
   lib,
   pkgs,
   ...
-}: let
+}:
+let
   cfg = config.ciznia.passwords;
   gopass = lib.getExe pkgs.gopass;
   root = "${config.xdg.dataHome}/gopass/stores/root";
@@ -12,7 +13,7 @@
   keysStamp = "${config.xdg.stateHome}/machine-keys/done";
 
   clones = lib.concatStringsSep " && " (
-    ["${gopass} clone ${cfg.root}"]
+    [ "${gopass} clone ${cfg.root}" ]
     ++ lib.mapAttrsToList (mount: url: "${gopass} clone ${url} ${mount}") cfg.mounts
   );
 
@@ -26,7 +27,8 @@
       [yY]*) ${clones} ;;
     esac
   '';
-in {
+in
+{
   options.ciznia.passwords = {
     enable = lib.mkEnableOption "gopass, with its stores cloned from a login prompt";
 
@@ -38,21 +40,27 @@ in {
 
     mounts = lib.mkOption {
       type = lib.types.attrsOf lib.types.str;
-      default = {termoxide = "git@github.com:TermOxide/.password-store.git";};
+      default = {
+        termoxide = "git@github.com:TermOxide/.password-store.git";
+      };
       description = "Stores mounted under the root, by mount name.";
     };
   };
 
   config = lib.mkIf cfg.enable {
-    home.packages = [pkgs.gopass];
+    home.packages = [ pkgs.gopass ];
     home.shellAliases.pass = "gopass";
 
     # After the machine-keys prompt, which writes the stamp.
-    programs.zsh.initContent = lib.mkIf config.programs.zsh.enable (lib.mkAfter ''
-      [[ -t 0 ]] && ${check}
-    '');
-    programs.bash.initExtra = lib.mkIf config.programs.bash.enable (lib.mkAfter ''
-      [ -t 0 ] && ${check}
-    '');
+    programs.zsh.initContent = lib.mkIf config.programs.zsh.enable (
+      lib.mkAfter ''
+        [[ -t 0 ]] && ${check}
+      ''
+    );
+    programs.bash.initExtra = lib.mkIf config.programs.bash.enable (
+      lib.mkAfter ''
+        [ -t 0 ] && ${check}
+      ''
+    );
   };
 }

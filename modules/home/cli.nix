@@ -3,7 +3,8 @@
   lib,
   pkgs,
   ...
-}: {
+}:
+{
   options.ciznia.cli.enable = lib.mkEnableOption "everyday CLI tools (btop, neofetch, ripgrep, ...)";
 
   config = lib.mkIf config.ciznia.cli.enable {

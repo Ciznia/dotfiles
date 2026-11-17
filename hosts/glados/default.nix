@@ -4,7 +4,8 @@
   pkgs,
   username,
   ...
-}: {
+}:
+{
   imports = [
     ./hardware-configuration.nix
     # Tuning presets on top of the hardware scan: TLP power management,
@@ -45,7 +46,11 @@
 
   users.users.${username} = {
     isNormalUser = true;
-    extraGroups = ["wheel" "networkmanager" "video"];
+    extraGroups = [
+      "wheel"
+      "networkmanager"
+      "video"
+    ];
   };
 
   # NVIDIA RTX 4060 Laptop (Ada) — PRIME offload: the iGPU drives the panel,
@@ -53,7 +58,7 @@
   # listed: NixOS only enables the hardware.nvidia block below when it is (with
   # just "modesetting", nouveau grabbed the dGPU), and with offload it sets up
   # modesetting for the iGPU itself.
-  services.xserver.videoDrivers = ["nvidia"];
+  services.xserver.videoDrivers = [ "nvidia" ];
   hardware = {
     graphics.enable = true;
     nvidia = {
@@ -81,43 +86,45 @@
   services.autorandr = {
     enable = true;
     defaultTarget = "mobile";
-    profiles = let
-      fingerprint = {
-        laptop = "00ffffffffffff0006af8f9700000000031e0104a526167803707593585a942920505400000001010101010101010101010101010101ce8f80b6703888403020a5007ed710000018ec3b80b6703888403020a5007ed710000018000000fd003c90b0b025010a202020202020000000fe004231373348414e30342e39200a007a";
-        hp = "00ffffffffffff00220e343701010101251f0103803c22782e1125ad5061a525165054a10800d1c081c0a9c09500b300810081800101023a801871382d40582c450055502100001e000000fd003ca51ed232000a202020202020000000fc00485020583237630a2020202020000000ff00434e43313337313930330a2020016a020336f148903f400403020155230907078301000067030c001000004267d85dc4017880006d1a000002013ca5ed0000000000e2006b089b80a070384d403020350055502100001a5a8780a070384d403020350055502100001a0474801871382d40582c450055502100001e2a4480a0703827403020350055502100001a00cd";
-      };
-      panel = {
-        enable = true;
-        mode = "1920x1080";
-        rate = "144.03";
-      };
-    in {
-      docked = {
+    profiles =
+      let
         fingerprint = {
-          eDP-1 = fingerprint.laptop;
-          HDMI-1-0 = fingerprint.hp;
+          laptop = "00ffffffffffff0006af8f9700000000031e0104a526167803707593585a942920505400000001010101010101010101010101010101ce8f80b6703888403020a5007ed710000018ec3b80b6703888403020a5007ed710000018000000fd003c90b0b025010a202020202020000000fe004231373348414e30342e39200a007a";
+          hp = "00ffffffffffff00220e343701010101251f0103803c22782e1125ad5061a525165054a10800d1c081c0a9c09500b300810081800101023a801871382d40582c450055502100001e000000fd003ca51ed232000a202020202020000000fc00485020583237630a2020202020000000ff00434e43313337313930330a2020016a020336f148903f400403020155230907078301000067030c001000004267d85dc4017880006d1a000002013ca5ed0000000000e2006b089b80a070384d403020350055502100001a5a8780a070384d403020350055502100001a0474801871382d40582c450055502100001e2a4480a0703827403020350055502100001a00cd";
         };
-        config = {
-          eDP-1 = panel // {position = "0x0";};
-          HDMI-1-0 = {
-            enable = true;
-            primary = true;
-            mode = "1920x1080";
-            rate = "164.92";
-            position = "1920x0";
+        panel = {
+          enable = true;
+          mode = "1920x1080";
+          rate = "144.03";
+        };
+      in
+      {
+        docked = {
+          fingerprint = {
+            eDP-1 = fingerprint.laptop;
+            HDMI-1-0 = fingerprint.hp;
+          };
+          config = {
+            eDP-1 = panel // {
+              position = "0x0";
+            };
+            HDMI-1-0 = {
+              enable = true;
+              primary = true;
+              mode = "1920x1080";
+              rate = "164.92";
+              position = "1920x0";
+            };
           };
         };
-      };
-      mobile = {
-        fingerprint.eDP-1 = fingerprint.laptop;
-        config.eDP-1 =
-          panel
-          // {
+        mobile = {
+          fingerprint.eDP-1 = fingerprint.laptop;
+          config.eDP-1 = panel // {
             primary = true;
             position = "0x0";
           };
+        };
       };
-    };
   };
   # The reverse PRIME setup ends in `xrandr --auto`, which mirrors the screens;
   # lay them out properly before the greeter shows.
@@ -160,11 +167,11 @@
 
     # QEMU has no NVIDIA GPU — modesetting on the virtual GPU. This also disables
     # the whole hardware.nvidia block (gated on nvidia being in videoDrivers).
-    services.xserver.videoDrivers = lib.mkForce ["modesetting"];
+    services.xserver.videoDrivers = lib.mkForce [ "modesetting" ];
 
     # The host's real disks aren't in the VM: don't auto-mount /boot, drop swap.
-    fileSystems."/boot".options = lib.mkForce ["noauto"];
-    swapDevices = lib.mkForce [];
+    fileSystems."/boot".options = lib.mkForce [ "noauto" ];
+    swapDevices = lib.mkForce [ ];
     boot.resumeDevice = lib.mkForce "";
 
     # SSH into the VM to read logs when the graphical session misbehaves:

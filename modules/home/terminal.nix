@@ -2,7 +2,8 @@
   config,
   lib,
   ...
-}: {
+}:
+{
   options.ciznia.terminal.enable = lib.mkEnableOption "kitty terminal";
 
   config = lib.mkIf config.ciznia.terminal.enable {
