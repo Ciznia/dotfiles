@@ -52,11 +52,16 @@
   },
 
   "search.showLineNumbers": true,
-  "search.useIgnoreFiles": false,
+  "search.useIgnoreFiles": true,
   "search.exclude": {
+    "**/.direnv": true,
     "**/build": true,
     "**/dist": true,
     "**/target": true
+  },
+  "files.watcherExclude": {
+    "**/.direnv/**": true,
+    "**/target/**": true
   },
 
   "terminal.integrated": {
@@ -130,6 +135,7 @@
     "**/.forgejo/workflows/*.yaml"
   ],
   "direnv.restart.automatic": true,
+  "rust-analyzer.files.exclude": [".direnv"],
   "zig.path": "zig",
   "zig.zls.enabled": "on",
   "zig.zls.path": "zls",
