@@ -139,6 +139,17 @@ let
     };
   } "mkdir $out && tar xzf $src -C $out --strip-components=1";
 
+  # Lists a repo's nested Cargo workspaces for rust-analyzer (see ra-link.sh).
+  raLink = pkgs.writeShellApplication {
+    name = "ra-link";
+    runtimeInputs = with pkgs; [
+      cargo
+      git
+      jq
+    ];
+    text = builtins.readFile ./ra-link.sh;
+  };
+
   serverDir = ".vscode-server";
   extensionDir = "${serverDir}/extensions";
 in
@@ -216,6 +227,16 @@ in
   };
 
   config = lib.mkMerge [
+    (lib.mkIf (cfg.enable || cfg.server.enable) {
+      home.packages = [ raLink ];
+      # Refreshed on every direnv load of a Rust repo, so a new demo needs nothing.
+      programs.direnv.stdlib = ''
+        if [[ -f Cargo.toml ]]; then ${lib.getExe raLink} || true; fi
+      '';
+      # What ra-link writes is local to this machine, never part of a change.
+      programs.git.ignores = [ ".vscode/settings.json" ];
+    })
+
     (lib.mkIf cfg.enable {
       # catppuccin/nix adds the catppuccin theme (built with the macchiato
       # flavor and blue accent from theme.nix) and its icons, and selects them.
