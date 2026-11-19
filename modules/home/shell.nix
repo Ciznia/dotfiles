@@ -55,13 +55,15 @@ in
       dodo = "shutdown now";
       lz = "lazygit";
       # Build, show what changes (nvd), then switch. Runs in the current
-      # directory, so ./result lands there.
+      # directory, so ./result lands there. The profile is set before switching,
+      # as `nixos-rebuild switch` does, or the next boot starts the old generation.
       rebuild = "nix-shell -p nvd nix-output-monitor --run '
         nixos-rebuild build          \\
           --flake ~/dotfiles         \\
           --log-format internal-json \\
         |& nom --json;
         nvd diff /run/current-system result;
+        sudo nix-env -p /nix/var/nix/profiles/system --set ./result;
         sudo ./result/bin/switch-to-configuration switch'";
       update = "cd ~/dotfiles && nix flake update && rebuild; cd -";
     };
