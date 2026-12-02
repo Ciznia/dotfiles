@@ -10,6 +10,7 @@
   ciznia.secrets = {
     enable = true;
     wakatime.enable = true;
+    aoc.enable = true;
   };
 
   # Zen through WSLg, while trying it next to Firefox.

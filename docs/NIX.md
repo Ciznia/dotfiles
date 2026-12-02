@@ -263,6 +263,7 @@ home-manager user service, `sops-nix.service`):
 | Secret             | Lands at                                                  |
 |--------------------|-----------------------------------------------------------|
 | `wakatime_api_key` | `~/.wakatime.cfg`, rendered from a template (only with `ciznia.secrets.wakatime.enable`) |
+| `aoc_session`      | `~/.config/aoc/session`, the bare adventofcode.com `session` cookie value (only with `ciznia.secrets.aoc.enable`) |
 
 Each machine has **its own age key** in `~/.config/sops/age/keys.txt`, never
 committed, and `.sops.yaml` lists every machine's public key. A leaked key then
