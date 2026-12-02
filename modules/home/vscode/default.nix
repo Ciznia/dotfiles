@@ -37,7 +37,6 @@ let
       github.vscode-pull-request-github
 
       # Docs and data
-      davidanson.vscode-markdownlint
       redhat.vscode-yaml
       tamasfe.even-better-toml
       tomoki1207.pdf
@@ -102,6 +101,7 @@ let
       naco-siren.gradle-language
       oouo-diogo-perdigao.docthis
       qwtel.sqlite-viewer
+      rvben.rumdl
       sanjulaganepola.github-local-actions
       techer.open-in-browser
       vivaxy.vscode-conventional-commits
