@@ -88,9 +88,8 @@ in
         ".next"
         ".cursor"
 
-        # direnv
+        # direnv cache; .envrc is meant to be committed
         ".direnv"
-        ".envrc"
 
         # Environment files (.env, .env.local, .env.dev.local, ...), not templates
         ".env"
