@@ -144,6 +144,10 @@ in
     # Replaces the config.yml gh wrote itself, which only held the defaults.
     xdg.configFile."gh/config.yml".force = true;
 
+    # GitLab CLI, for archi-lab's GitLab. Its config stays unmanaged: glab
+    # keeps settings and the per-host logins in the one config.yml it rewrites.
+    home.packages = [ pkgs.glab ];
+
     # Cargo's own git client follows the insteadOf above but only authenticates
     # through an ssh agent, which there isn't; the git CLI reads the key itself.
     home.file.".cargo/config.toml".text = ''
