@@ -30,17 +30,24 @@
     context = ''
       # Windows side of atlas
 
-      This session runs on the Windows host of atlas. The repos live in
-      NixOS-WSL under `\\wsl.localhost\nixos\home\ciznia` (`~` there), and
-      Windows has no key GitHub accepts.
+      This session runs on the Windows host of atlas, but NixOS-WSL is the
+      machine: the repos, tools, logins and keys all live there, under
+      `\\wsl.localhost\nixos\home\ciznia` (`~` there). Everything above about
+      the owner's machines describes that WSL side.
 
-      - Run git, cargo and nix inside WSL, as ciznia:
-        `wsl.exe -d nixos -- bash -lc 'cd ~/<repo> && git ...'`. Git run from
-        Windows on the `\\wsl.localhost` path fails with "dubious ownership".
+      - Run every command inside WSL, as ciznia:
+        `wsl.exe -d nixos -- bash -lc 'cd ~/<repo> && ...'`. That covers git,
+        gh, glab, nix, cargo, python and anything else, unless the task or the
+        owner says it is Windows-only (a Windows app, the registry, a Windows
+        path outside WSL). Don't fall back to a Windows copy of a tool (such as
+        `gh.exe`): it has none of WSL's config or logins.
       - Variables in that command expand in the Windows-side shell first: pass a
         script on stdin (`wsl.exe -d nixos -- bash -s <<'EOF' ... EOF`) when it
         uses `$`.
-      - Python on Windows is `python3.14`; neither `python` nor `python3` is on PATH.
+      - Read and edit files through the `\\wsl.localhost\nixos\home\ciznia` path.
+        Git run from Windows on that path fails with "dubious ownership".
+      - Windows-only work: Python there is `python3.14`; neither `python` nor
+        `python3` is on PATH.
     '';
   };
 
