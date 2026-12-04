@@ -17,131 +17,213 @@
       url = "github:nix-community/lanzaboote/v1.1.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-  };
 
-  outputs = {
-    self,
-    nixpkgs,
-    nixpkgs-stable,
-    home-manager,
-    nixos-wsl,
-    lanzaboote,
-    ...
-  } @ inputs: let
-    inherit (nixpkgs) lib;
-
-    username = "ciznia";
-
-    genSystems = lib.genAttrs ["x86_64-linux" "aarch64-linux" "aarch64-darwin"];
-    eachSystem = f: genSystems (system: f (import nixpkgs {inherit system;}));
-
-    # Expose the pinned stable channel as pkgs.stable.* — an escape hatch for
-    # when an unstable package is broken.
-    stableOverlay = final: prev: {
-      stable = import nixpkgs-stable {
-        inherit (prev) system;
-        config.allowUnfree = true;
-      };
+    catppuccin = {
+      url = "github:catppuccin/nix";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    mkPkgs = system:
-      import nixpkgs {
-        inherit system;
-        config.allowUnfree = true;
-        overlays = [stableOverlay];
+    nixos-hardware = {
+      url = "github:NixOS/nixos-hardware";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    nix-vscode-extensions = {
+      url = "github:nix-community/nix-vscode-extensions";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    zen-browser = {
+      url = "github:0xc000022070/zen-browser-flake";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
+
+    # Firefox/Zen extensions as pinned packages (rycee's NUR).
+    firefox-addons = {
+      url = "gitlab:rycee/nur-expressions?dir=pkgs/firefox-addons";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    git-hooks = {
+      url = "github:cachix/git-hooks.nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    rust-overlay = {
+      url = "github:oxalica/rust-overlay";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    ufda = {
+      url = "github:renman-ymd/ufda";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    jj-ci = {
+      url = "github:renman-ymd/jj-ci";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
+
+  outputs =
+    {
+      self,
+      nixpkgs,
+      nixpkgs-stable,
+      home-manager,
+      nixos-wsl,
+      lanzaboote,
+      catppuccin,
+      sops-nix,
+      git-hooks,
+      ...
+    }@inputs:
+    let
+      inherit (nixpkgs) lib;
+
+      username = "ciznia";
+
+      genSystems = lib.genAttrs [
+        "x86_64-linux"
+        "aarch64-linux"
+        "aarch64-darwin"
+      ];
+      eachSystem = f: genSystems (system: f (import nixpkgs { inherit system; }));
+
+      # Expose the pinned stable channel as pkgs.stable.* — an escape hatch for
+      # when an unstable package is broken.
+      stableOverlay = final: prev: {
+        stable = import nixpkgs-stable {
+          inherit (prev.stdenv.hostPlatform) system;
+          config.allowUnfree = true;
+        };
       };
 
-    # Standalone home-manager (non-NixOS hosts).
-    mkHome = {
-      system ? "x86_64-linux",
-      modules,
-    }:
-      home-manager.lib.homeManagerConfiguration {
-        pkgs = mkPkgs system;
-        extraSpecialArgs = {inherit inputs username;};
-        inherit modules;
-      };
+      overlays = [
+        stableOverlay
+        inputs.nix-vscode-extensions.overlays.default
+        inputs.rust-overlay.overlays.default
+      ];
 
-    # Integrated NixOS host (native or WSL). Embeds the same home/<name>.nix via
-    # home-manager, and pulls in the nixos-wsl module for WSL hosts.
-    mkHost = {
-      name,
-      system ? "x86_64-linux",
-      wsl ? false,
-    }:
-      lib.nixosSystem {
-        inherit system;
-        specialArgs = {inherit inputs username;};
-        modules =
-          [
+      mkPkgs =
+        system:
+        import nixpkgs {
+          inherit system overlays;
+          config.allowUnfree = true;
+        };
+
+      homeSharedModules = [
+        catppuccin.homeModules.catppuccin
+        sops-nix.homeModules.sops
+        inputs.zen-browser.homeModules.beta
+      ];
+
+      # Standalone home-manager (non-NixOS hosts).
+      mkHome =
+        {
+          system ? "x86_64-linux",
+          modules,
+        }:
+        home-manager.lib.homeManagerConfiguration {
+          pkgs = mkPkgs system;
+          extraSpecialArgs = { inherit inputs username; };
+          modules = homeSharedModules ++ modules;
+        };
+
+      # Integrated NixOS host (native or WSL). Embeds the same home/<name>.nix via
+      # home-manager, and pulls in the nixos-wsl module for WSL hosts.
+      mkHost =
+        {
+          name,
+          system ? "x86_64-linux",
+          wsl ? false,
+        }:
+        lib.nixosSystem {
+          inherit system;
+          specialArgs = { inherit inputs username; };
+          modules = [
             ./hosts/${name}
             ./modules/nixos
+            catppuccin.nixosModules.catppuccin
             home-manager.nixosModules.home-manager
             {
               nixpkgs.config.allowUnfree = true;
-              nixpkgs.overlays = [stableOverlay];
+              nixpkgs.overlays = overlays;
               home-manager.useGlobalPkgs = true;
               home-manager.useUserPackages = true;
-              home-manager.extraSpecialArgs = {inherit inputs username;};
+              home-manager.extraSpecialArgs = { inherit inputs username; };
+              home-manager.sharedModules = homeSharedModules;
               home-manager.users.${username} = import ./home/${name}.nix;
             }
           ]
           ++ lib.optional wsl inputs.nixos-wsl.nixosModules.default;
+        };
+    in
+    {
+      formatter = eachSystem (pkgs: pkgs.nixfmt);
+
+      # `nix flake check` runs it; `nix develop` installs it as the git pre-commit hook.
+      checks = genSystems (system: {
+        pre-commit = git-hooks.lib.${system}.run {
+          src = ./.;
+          hooks.nixfmt = {
+            enable = true;
+            excludes = [ "hardware-configuration\\.nix$" ]; # generated, kept as-is
+          };
+        };
+      });
+
+      devShells = eachSystem (pkgs: {
+        default = pkgs.mkShell {
+          inherit (self.checks.${pkgs.stdenv.hostPlatform.system}.pre-commit) shellHook;
+          packages = with pkgs; [
+            # Nix
+            nixfmt
+
+            # Other
+            cowsay
+            git
+            git-lfs # LFS-backed assets (images/video/pdf)
+            openssl # To generate passwords
+
+            # Keys
+            gnupg
+            openssh # ssh-keygen
+            gopass # password store
+            rbw # Vaultwarden CLI: the gpg master key (scripts/machine-keys.sh)
+            sops # edit secrets/secrets.yaml
+            age # age-keygen: one key per machine (sops recipients)
+          ];
+        };
+      });
+
+      # Standalone home-manager targets (non-NixOS hosts):
+      #   home-manager switch --flake .#ciznia@pbody
+      homeConfigurations = {
+        "${username}@pbody" = mkHome { modules = [ ./home/pbody.nix ]; };
       };
-  in {
-    formatter = eachSystem (pkgs: pkgs.alejandra);
 
-    devShells = eachSystem (pkgs: {
-      default = pkgs.mkShell {
-        packages = with pkgs; [
-          # Ansible
-          ansible
-          ansible-lint
-          cowsay
-
-          # Gives a stable `python3` on PATH for
-          # `ansible_python_interpreter: "{{ ansible_playbook_python }}"`,
-          # instead of a hardcoded FHS path like /usr/bin/python3 that
-          # doesn't exist on NixOS.
-          python3
-
-          # Nix
-          alejandra
-
-          # Other
-          git
-          git-lfs # LFS-backed assets (images/video/pdf)
-          openssl # To generate passwords
-
-          # Keys
-          gnupg # gpg: import/list secret keys (keys role)
-          openssh # ssh-keygen: one-time key generation for the vault
-          pass # password store: re-encrypt on GPG rotation (pass role)
-        ];
+      # Integrated NixOS hosts:
+      #   sudo nixos-rebuild switch --flake .#atlas
+      nixosConfigurations = {
+        atlas = mkHost {
+          name = "atlas";
+          wsl = true;
+        };
+        glados = mkHost { name = "glados"; };
       };
-    });
 
-    # Standalone home-manager targets (non-NixOS hosts):
-    #   home-manager switch --flake .#ciznia@pbody
-    homeConfigurations = {
-      "${username}@pbody" = mkHome {modules = [./home/pbody.nix];};
-    };
-
-    # Integrated NixOS hosts:
-    #   sudo nixos-rebuild switch --flake .#atlas
-    nixosConfigurations = {
-      atlas = mkHost {
-        name = "atlas";
-        wsl = true;
+      # Boot a host in QEMU to smoke-test before touching hardware:
+      #   nix run .#glados-vm     (login: ciznia / test)
+      apps.x86_64-linux.glados-vm = {
+        type = "app";
+        program = "${self.nixosConfigurations.glados.config.system.build.vm}/bin/run-glados-vm";
       };
-      glados = mkHost {name = "glados";};
     };
-
-    # Boot a host in QEMU to smoke-test before touching hardware:
-    #   nix run .#glados-vm     (login: ciznia / test)
-    apps.x86_64-linux.glados-vm = {
-      type = "app";
-      program = "${self.nixosConfigurations.glados.config.system.build.vm}/bin/run-glados-vm";
-    };
-  };
 }
